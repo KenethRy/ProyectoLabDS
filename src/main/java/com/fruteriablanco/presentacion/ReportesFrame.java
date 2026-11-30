@@ -3,6 +3,8 @@ package com.fruteriablanco.presentacion;
 import com.fruteriablanco.repositorio.ReporteRepository;
 import com.fruteriablanco.util.Navegacion;
 
+import com.fruteriablanco.util.SelectorFecha;
+
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
@@ -24,8 +26,8 @@ public class ReportesFrame extends JFrame {
 
     private final ReporteRepository repo = new ReporteRepository();
 
-    private final JTextField txtDesde = new JTextField(9);
-    private final JTextField txtHasta = new JTextField(9);
+    private final JTextField txtDesde = new SelectorFecha(9).obligatoria();
+    private final JTextField txtHasta = new SelectorFecha(9).obligatoria();
     private final JLabel lblMensaje = new JLabel(" ");
 
     private final DefaultTableModel mVentas = modelo("Fecha", "Ventas", "Total vendido");
@@ -48,7 +50,7 @@ public class ReportesFrame extends JFrame {
         filtros.add(txtDesde);
         filtros.add(etiqueta("Hasta:"));
         filtros.add(txtHasta);
-        JLabel formato = new JLabel("(dd/mm/aaaa)");
+        JLabel formato = new JLabel("(clic para elegir)");
         formato.setForeground(GRIS);
         filtros.add(formato);
         JButton btnGenerar = new JButton("Generar");
@@ -84,7 +86,7 @@ public class ReportesFrame extends JFrame {
             desde = LocalDate.parse(txtDesde.getText().trim(), FECHA);
             hasta = LocalDate.parse(txtHasta.getText().trim(), FECHA);
         } catch (DateTimeParseException e) {
-            mensaje("Escribe las fechas como dd/mm/aaaa (por ejemplo 27/11/2026).", ROJO);
+            mensaje("Elige las dos fechas en el calendario.", ROJO);
             return;
         }
         if (desde.isAfter(hasta)) {

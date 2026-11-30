@@ -15,7 +15,8 @@ import java.util.function.Supplier;
  * Los accesos estan agrupados en Ventas, Inventario, Reportes y consultas y Administracion.
  * Cada rol ve solo las opciones que puede usar.
  * Atajos: Ctrl+1 Productos, Ctrl+2 Usuarios, Ctrl+3 Ventas, Ctrl+4 Alertas, Ctrl+5 Consultar ventas,
- * Ctrl+6 Respaldo, Ctrl+7 Bitacora, Ctrl+8 Reportes, Ctrl+9 Anular venta (Administrador).
+ * Ctrl+6 Respaldo, Ctrl+7 Bitacora, Ctrl+8 Reportes, Ctrl+9 Anular venta, Ctrl+0 Corte de caja
+ * (las ultimas opciones solo para el Administrador).
  * Al abrir una ventana el menu se oculta y reaparece al volver (boton Volver o Ctrl+B).
  */
 public class MenuPrincipalFrame extends JFrame {
@@ -95,6 +96,8 @@ public class MenuPrincipalFrame extends JFrame {
         if (admin) {
             agregar(opcion("Reportes de ventas e inventario", 8, KeyEvent.VK_8, ReportesFrame::new));
             agregar(opcion("Bitácora de auditoría", 7, KeyEvent.VK_7, AuditoriaFrame::new));
+            // CAJ-01: corte de caja diario y mensual
+            agregar(opcion("Corte de caja", 0, KeyEvent.VK_0, CorteCajaFrame::new));
         }
 
         // ---------- Administracion (solo Administrador) ----------

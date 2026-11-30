@@ -128,6 +128,49 @@ public class VentaService {
         }
     }
 
+    /**
+     * VEN-03: valida el efectivo recibido y calcula el cambio a entregar.
+     * Se rechaza vacio, texto, cero, negativo, mas de 2 decimales o menos que el total.
+     */
+    public BigDecimal calcularCambio(BigDecimal total, String texto) throws VentaException {
+        String limpio = texto == null ? "" : texto.trim().replace("$", "").replace(" ", "").replace(',', '.');
+        if (limpio.isEmpty()) {
+            throw new VentaException("Ingresa el efectivo recibido.");
+        }
+        BigDecimal recibido;
+        try {
+            recibido = new BigDecimal(limpio);
+        } catch (NumberFormatException e) {
+            throw new VentaException("El efectivo recibido debe ser un numero.");
+        }
+        if (recibido.signum() <= 0) {
+            throw new VentaException("El efectivo recibido debe ser mayor a cero.");
+        }
+        if (recibido.scale() > 2) {
+            throw new VentaException("El efectivo recibido admite maximo 2 decimales.");
+        }
+        if (recibido.compareTo(total) < 0) {
+            throw new VentaException(String.format("El efectivo no cubre el total (faltan $%.2f).",
+                    total.subtract(recibido)));
+        }
+        return recibido.subtract(total);
+    }
+
+    /**
+     * VEN-03: confirma la venta. Si el pago es en efectivo valida lo recibido antes de guardar
+     * y devuelve el cambio; con otro metodo de pago devuelve null.
+     */
+    public BigDecimal confirmar(Venta venta, MetodoPago metodoPago, String efectivoRecibido)
+            throws VentaException {
+        BigDecimal cambio = null;
+        if (metodoPago == MetodoPago.EFECTIVO && venta != null
+                && !venta.getDetalles().isEmpty() && venta.getIdVenta() == 0) {
+            cambio = calcularCambio(venta.getTotal(), efectivoRecibido);
+        }
+        confirmar(venta, metodoPago);
+        return cambio;
+    }
+
     /** Criterio: se rechazan cantidades invalidas (vacia, texto, cero, negativa, demasiados decimales). */
     private BigDecimal leerCantidad(String texto) throws VentaException {
         String limpio = texto == null ? "" : texto.trim().replace(',', '.');

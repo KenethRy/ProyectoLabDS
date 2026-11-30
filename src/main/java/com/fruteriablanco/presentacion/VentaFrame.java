@@ -53,12 +53,17 @@ public class VentaFrame extends JFrame {
     private final JLabel lblTotal = new JLabel("Total: $0.00");
     private final JLabel lblMensaje = new JLabel(" ");
 
+    // VEN-03: efectivo recibido y cambio
+    private final JTextField txtRecibido = new JTextField(8);
+    private final JLabel lblCambio = new JLabel(" ");
+    private final JPanel panelEfectivo = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+
     public VentaFrame() {
         super("Registrar venta - Frutería Blanco");
         construirInterfaz();
         cargarProductos();
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        setSize(820, 650);
+        setSize(840, 690);
         setLocationRelativeTo(null);
     }
 
@@ -129,11 +134,40 @@ public class VentaFrame extends JFrame {
         panelPago.add(new JLabel("Método de pago:"));
         panelPago.add(cboMetodoPago);
 
-        JPanel totales = new JPanel(new GridLayout(4, 1));
+        // VEN-03: solo con pago en efectivo se pide cuanto entrega el cliente y se muestra el cambio
+        JLabel lblRecibido = new JLabel("Efectivo recibido: $");
+        lblRecibido.setFont(new Font("SansSerif", Font.BOLD, 13));
+        lblCambio.setFont(new Font("SansSerif", Font.BOLD, 15));
+        panelEfectivo.setOpaque(false);
+        panelEfectivo.add(lblRecibido);
+        panelEfectivo.add(txtRecibido);
+        panelEfectivo.add(lblCambio);
+        panelEfectivo.setVisible(false);
+        cboMetodoPago.addActionListener(e -> alternarEfectivo());
+        txtRecibido.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+            @Override
+            public void insertUpdate(javax.swing.event.DocumentEvent e) {
+                actualizarCambio();
+            }
+
+            @Override
+            public void removeUpdate(javax.swing.event.DocumentEvent e) {
+                actualizarCambio();
+            }
+
+            @Override
+            public void changedUpdate(javax.swing.event.DocumentEvent e) {
+                actualizarCambio();
+            }
+        });
+        txtRecibido.addActionListener(e -> confirmar()); // Enter confirma
+
+        JPanel totales = new JPanel(new GridLayout(5, 1));
         totales.setOpaque(false);
         totales.add(lblSubtotal);
         totales.add(lblTotal);
         totales.add(panelPago);
+        totales.add(panelEfectivo);
         totales.add(lblMensaje);
 
         JButton btnQuitar = new JButton("Quitar producto");
@@ -207,17 +241,25 @@ public class VentaFrame extends JFrame {
     private void confirmar() {
         try {
             MetodoPago metodo = (MetodoPago) cboMetodoPago.getSelectedItem();
-            servicio.confirmar(venta, metodo);
+            // VEN-03: con efectivo se valida lo recibido y se obtiene el cambio
+            BigDecimal totalVenta = venta.getTotal();
+            BigDecimal cambio = servicio.confirmar(venta, metodo, txtRecibido.getText());
+            BigDecimal recibido = cambio == null ? null : totalVenta.add(cambio);
 
             int idVenta = venta.getIdVenta();
 
             venta = new Venta();
             cboMetodoPago.setSelectedIndex(-1);
+            txtRecibido.setText("");
             refrescarCarrito();
             cargarProductos();
 
-
-            ComprobanteDialog.emitir(this, idVenta);
+            if (cambio != null) {
+                JOptionPane.showMessageDialog(this,
+                        "Cambio a entregar: " + dinero(cambio),
+                        "Venta registrada", JOptionPane.INFORMATION_MESSAGE);
+            }
+            ComprobanteDialog.emitir(this, idVenta, recibido, cambio);
         } catch (VentaException e) {
             mostrarError(e.getMessage());
         }
@@ -245,6 +287,46 @@ public class VentaFrame extends JFrame {
         }
         lblSubtotal.setText("Subtotal: " + dinero(venta.getSubtotal()));
         lblTotal.setText("Total: " + dinero(venta.getTotal()));
+        actualizarCambio();
+    }
+
+    // ---------------------- VEN-03: efectivo y cambio ----------------------
+
+    private boolean pagaConEfectivo() {
+        return cboMetodoPago.getSelectedItem() == MetodoPago.EFECTIVO;
+    }
+
+    private void alternarEfectivo() {
+        boolean efectivo = pagaConEfectivo();
+        panelEfectivo.setVisible(efectivo);
+        if (!efectivo) {
+            txtRecibido.setText("");
+        }
+        actualizarCambio();
+        if (efectivo) {
+            txtRecibido.requestFocusInWindow();
+        }
+    }
+
+    /** Recalcula el cambio en vivo mientras se escribe el efectivo recibido. */
+    private void actualizarCambio() {
+        if (!pagaConEfectivo()) {
+            lblCambio.setText(" ");
+            return;
+        }
+        if (txtRecibido.getText().trim().isEmpty()) {
+            lblCambio.setForeground(new Color(85, 95, 85));
+            lblCambio.setText("Cambio: --");
+            return;
+        }
+        try {
+            BigDecimal cambio = servicio.calcularCambio(venta.getTotal(), txtRecibido.getText());
+            lblCambio.setForeground(VERDE);
+            lblCambio.setText("Cambio: " + dinero(cambio));
+        } catch (VentaException e) {
+            lblCambio.setForeground(new Color(180, 30, 30));
+            lblCambio.setText(e.getMessage());
+        }
     }
 
     // ---------------------- Utilidades ----------------------

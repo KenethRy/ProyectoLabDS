@@ -91,7 +91,11 @@ public class AlertasFrame extends JFrame {
         abajo.add(lblMensaje, BorderLayout.CENTER);
         abajo.add(botones, BorderLayout.EAST);
 
-        raiz.add(lblResumen, BorderLayout.NORTH);
+        JPanel arriba = new JPanel(new BorderLayout());
+        arriba.setOpaque(false);
+        arriba.add(lblResumen, BorderLayout.CENTER);
+        arriba.add(new IndicadorConexion(), BorderLayout.EAST);
+        raiz.add(arriba, BorderLayout.NORTH);
         raiz.add(scroll, BorderLayout.CENTER);
         raiz.add(abajo, BorderLayout.SOUTH);
         setContentPane(raiz);

@@ -134,7 +134,11 @@ public class AnularVentaFrame extends JFrame {
 
         raiz.add(filtros, BorderLayout.NORTH);
         raiz.add(centro, BorderLayout.CENTER);
-        raiz.add(sur, BorderLayout.SOUTH);
+        JPanel pie = new JPanel(new BorderLayout());
+        pie.setOpaque(false);
+        pie.add(sur, BorderLayout.CENTER);
+        pie.add(new IndicadorConexion(), BorderLayout.SOUTH);
+        raiz.add(pie, BorderLayout.SOUTH);
         setContentPane(raiz);
     }
 

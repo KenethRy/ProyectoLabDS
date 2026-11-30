@@ -119,11 +119,17 @@ public class MenuPrincipalFrame extends JFrame {
             new LoginFrame().setVisible(true);
             dispose();
         });
-        // El boton de cerrar sesion va fijo abajo, fuera del desplazamiento, para que siempre se vea
-        JPanel barraInferior = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 8));
+
+        JPanel barraInferior = new JPanel(new BorderLayout());
         barraInferior.setBackground(FONDO);
-        barraInferior.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, LINEA));
-        barraInferior.add(btnSalir);
+        barraInferior.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(1, 0, 0, 0, LINEA),
+                BorderFactory.createEmptyBorder(8, 12, 8, 12)));
+        JPanel centroBarra = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
+        centroBarra.setOpaque(false);
+        centroBarra.add(btnSalir);
+        barraInferior.add(centroBarra, BorderLayout.CENTER);
+        barraInferior.add(new IndicadorConexion(), BorderLayout.EAST);
 
         // Todos los botones del menu miden lo mismo que el mas ancho
         int anchoMax = 0;

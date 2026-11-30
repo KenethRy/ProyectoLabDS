@@ -86,6 +86,10 @@ public class LoginFrame extends JFrame {
         JPanel raiz = new JPanel(new BorderLayout());
         raiz.add(encabezado, BorderLayout.NORTH);
         raiz.add(panel, BorderLayout.CENTER);
+        IndicadorConexion indicador = new IndicadorConexion();
+        indicador.setHorizontalAlignment(SwingConstants.RIGHT);
+        indicador.setBorder(BorderFactory.createEmptyBorder(0, 0, 6, 12));
+        raiz.add(indicador, BorderLayout.SOUTH);
         setContentPane(raiz);
         getRootPane().setDefaultButton(btnIngresar); // Enter inicia sesión
 

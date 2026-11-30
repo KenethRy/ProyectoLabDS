@@ -17,6 +17,8 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /** Pantalla del corte de caja diario y mensual (CAJ-01). Solo Administrador. */
 public class CorteCajaFrame extends JFrame {
@@ -26,6 +28,7 @@ public class CorteCajaFrame extends JFrame {
     private static final Color ROJO = new Color(180, 30, 30);
     private static final Color GRIS = new Color(85, 95, 85);
     private static final DateTimeFormatter DIA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final Logger LOG = Logger.getLogger(CorteCajaFrame.class.getName());
 
     private final CorteCajaService servicio = new CorteCajaService();
 
@@ -137,17 +140,47 @@ public class CorteCajaFrame extends JFrame {
     }
 
     private void generar() {
+        // 1. Validar sesion (defensa extra: la sesion pudo cerrarse)
+        Usuario usuario = SesionActual.getUsuario();
+        if (usuario == null || !usuario.esAdministrador()) {
+            limpiarResultado();
+            mensaje("Sesión no válida o sin permisos para consultar el corte.", ROJO);
+            return;
+        }
+
+        // 2. Validar entrada
+        String periodo = txtPeriodo.getText() == null ? "" : txtPeriodo.getText().trim();
+        if (periodo.isEmpty()) {
+            limpiarResultado();
+            mensaje("Seleccione un periodo válido.", ROJO);
+            return;
+        }
+
+        boolean diario = "Diario".equals(cboTipo.getSelectedItem());
+        lblFormato.setText(diario ? "(día)" : "(mes)");
+
         try {
-            CorteCaja corte = "Diario".equals(cboTipo.getSelectedItem())
-                    ? servicio.diario(txtPeriodo.getText())
-                    : servicio.mensual(txtPeriodo.getText());
+            CorteCaja corte = diario ? servicio.diario(periodo) : servicio.mensual(periodo);
             mostrar(corte);
         } catch (CorteCajaException e) {
+            // Error de negocio esperado (periodo invalido, etc.)
+            limpiarResultado();
             mensaje(e.getMessage(), ROJO);
+        } catch (RuntimeException e) {
+            // Error inesperado (BD, null, etc.): mensaje corto al usuario, detalle al registro
+            LOG.log(Level.SEVERE, "Error al generar el corte de caja", e);
+            limpiarResultado();
+            mensaje("No se pudo generar el corte. Inténtelo de nuevo o avise al administrador del sistema.", ROJO);
         }
     }
 
     private void mostrar(CorteCaja corte) {
+        if (corte == null) {
+            limpiarResultado();
+            mensaje("No se obtuvo información del corte.", ROJO);
+            return;
+        }
+
         lblPeriodo.setText("Corte de caja - " + corte.periodo());
         lblVentas.setText("Ventas completadas: " + corte.ventas());
         lblTotal.setText("Total vendido: " + dinero(corte.total()));
@@ -156,7 +189,7 @@ public class CorteCajaFrame extends JFrame {
                 : "Ventas anuladas: " + corte.anuladas() + " por " + dinero(corte.totalAnuladas())
                 + " (no se incluyen en el total).");
 
-        // Siempre se listan los tres metodos, aunque no tengan ventas
+        // Siempre se listan los tres métodos, aunque no tengan ventas
         Map<String, CorteCaja.Linea> porNombre = new HashMap<>();
         for (CorteCaja.Linea l : corte.porMetodo()) {
             porNombre.put(l.metodo(), l);
@@ -165,7 +198,8 @@ public class CorteCajaFrame extends JFrame {
         for (MetodoPago m : MetodoPago.values()) {
             CorteCaja.Linea l = porNombre.get(m.getNombre());
             modelo.addRow(new Object[]{m.getNombre(),
-                    l == null ? 0 : l.ventas(), dinero(l == null ? BigDecimal.ZERO : l.monto())});
+                    l == null ? 0 : l.ventas(),
+                    dinero(l == null ? BigDecimal.ZERO : l.monto())});
         }
         modelo.addRow(new Object[]{"TOTAL", corte.ventas(), dinero(corte.total())});
 
@@ -177,6 +211,15 @@ public class CorteCajaFrame extends JFrame {
     }
 
     // ---------------------- Utilidades ----------------------
+
+    /** Limpia los resultados mostrados para evitar datos "pegados" de una consulta previa. */
+    private void limpiarResultado() {
+        lblPeriodo.setText(" ");
+        lblVentas.setText(" ");
+        lblTotal.setText(" ");
+        lblAnuladas.setText(" ");
+        modelo.setRowCount(0);
+    }
 
     private void mensaje(String texto, Color color) {
         lblMensaje.setForeground(color);
@@ -204,4 +247,4 @@ public class CorteCajaFrame extends JFrame {
         boton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         boton.setMargin(new Insets(6, 14, 6, 14));
     }
-}
+}

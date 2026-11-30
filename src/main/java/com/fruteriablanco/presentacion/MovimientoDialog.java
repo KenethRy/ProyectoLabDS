@@ -3,6 +3,8 @@ package com.fruteriablanco.presentacion;
 import com.fruteriablanco.modelo.Producto;
 import com.fruteriablanco.servicio.ProductoService;
 
+import com.fruteriablanco.util.SelectorFecha;
+
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
@@ -26,7 +28,7 @@ class MovimientoDialog extends JDialog {
     private final JTextField txtCantidad = new JTextField("1", 12);
     private final JTextField txtProveedor = new JTextField(18);
     private final JTextField txtTeléfono = new JTextField(18);
-    private final JTextField txtVencimiento = new JTextField(12);
+    private final JTextField txtVencimiento = new SelectorFecha(12, "yyyy-MM-dd");
     private final JTextArea txtObservaciones = new JTextArea(3, 22);
     private final JButton btnGuardar = new JButton("Guardar movimiento");
 
@@ -77,7 +79,7 @@ class MovimientoDialog extends JDialog {
         if ("ENTRADA".equals(tipo)) {
             campo(campos, gc, 3, "Proveedor", txtProveedor);
             campo(campos, gc, 4, "Teléfono del proveedor", txtTeléfono);
-            campo(campos, gc, 5, "Vencimiento (AAAA-MM-DD)", txtVencimiento);
+            campo(campos, gc, 5, "Vencimiento", txtVencimiento);
         }
 
         gc.gridx = 0; gc.gridy = "ENTRADA".equals(tipo) ? 6 : 3; gc.weightx = 0;

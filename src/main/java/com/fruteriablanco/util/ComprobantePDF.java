@@ -113,6 +113,12 @@ public class ComprobantePDF {
             }
         }
 
+        // VEN-03: con pago en efectivo se imprime lo recibido y el cambio
+        if (c.cambio() != null && c.efectivoRecibido() != null) {
+            r.add(new Renglon(izqDer("  Efectivo recibido", dinero(c.efectivoRecibido())), false));
+            r.add(new Renglon(izqDer("  Cambio", dinero(c.cambio())), true));
+        }
+
         r.add(new Renglon(sep, false));
         r.add(new Renglon(centrar("¡Gracias por su compra!"), false));
         return r;

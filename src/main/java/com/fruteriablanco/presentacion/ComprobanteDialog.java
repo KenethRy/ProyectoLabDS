@@ -8,6 +8,7 @@ import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.rendering.PDFRenderer;
 import java.io.File;
+import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import javax.swing.*;
@@ -28,11 +29,19 @@ public class ComprobanteDialog extends JDialog {
      * Se llama despues de guardar la venta: ComprobanteDialog.emitir(this, idVenta);
      */
     public static void emitir(Component padre, int idVenta) {
+        emitir(padre, idVenta, null, null);
+    }
+
+    /** VEN-03: igual que el anterior, pero el ticket incluye el efectivo recibido y el cambio. */
+    public static void emitir(Component padre, int idVenta, BigDecimal efectivoRecibido, BigDecimal cambio) {
         try {
             ComprobanteRepository repo = new ComprobanteRepository();
             Comprobante c;
             try (Connection con = Conexion.getConnection()) {
                 c = repo.cargar(con, idVenta);
+            }
+            if (cambio != null && efectivoRecibido != null) {
+                c = c.conEfectivo(efectivoRecibido, cambio);
             }
             Path carpeta = Path.of(System.getProperty("user.home"), "FruteriaBlanco", "comprobantes");
             Path pdf = new ComprobantePDF().generar(c, carpeta);

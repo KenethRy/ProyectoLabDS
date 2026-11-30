@@ -8,6 +8,8 @@ import com.fruteriablanco.servicio.VentaService;
 
 import com.fruteriablanco.util.Navegacion;
 
+import com.fruteriablanco.util.SelectorFecha;
+
 import javax.swing.*;
         import javax.swing.table.DefaultTableModel;
 import java.awt.*;
@@ -28,8 +30,8 @@ public class ConsultaVentasFrame extends JFrame {
     private final VentaService servicio = new VentaService();
     private List<VentaResumen> ventasMostradas = new ArrayList<>();
 
-    private final JTextField txtDesde = new JTextField(9);
-    private final JTextField txtHasta = new JTextField(9);
+    private final JTextField txtDesde = new SelectorFecha(9);
+    private final JTextField txtHasta = new SelectorFecha(9);
     private final JTextField txtIdentificador = new JTextField(14);
     private final JTextField txtProducto = new JTextField(14);
 
@@ -74,7 +76,7 @@ public class ConsultaVentasFrame extends JFrame {
         fila1.add(txtDesde);
         fila1.add(etiqueta("Hasta:"));
         fila1.add(txtHasta);
-        JLabel formato = new JLabel("(dd/mm/aaaa)");
+        JLabel formato = new JLabel("(clic para elegir)");
         formato.setForeground(GRIS);
         fila1.add(formato);
         fila1.add(etiqueta("Folio o # de venta:"));

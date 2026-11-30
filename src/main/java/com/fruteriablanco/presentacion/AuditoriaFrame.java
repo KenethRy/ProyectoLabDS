@@ -5,6 +5,8 @@ import com.fruteriablanco.util.Conexion;
 import com.fruteriablanco.util.SesionActual;
 import com.fruteriablanco.util.Navegacion;
 
+import com.fruteriablanco.util.SelectorFecha;
+
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
@@ -19,8 +21,8 @@ public class AuditoriaFrame extends JFrame {
 
     private final JComboBox<UsuarioFiltro> filtroUsuario = new JComboBox<>();
     private final JComboBox<String> filtroAccion = new JComboBox<>(new String[]{"Todas", "CREAR", "MODIFICAR", "BAJA", "REACTIVAR", "LOGIN", "LOGOUT", "RESPALDAR", "RESTAURAR"});
-    private final JTextField desde = new JTextField(10);
-    private final JTextField hasta = new JTextField(10);
+    private final JTextField desde = new SelectorFecha(10, "yyyy-MM-dd");
+    private final JTextField hasta = new SelectorFecha(10, "yyyy-MM-dd");
     private final DefaultTableModel modeloBitacora = modelo(new String[]{"Fecha", "Usuario", "Acción", "Tabla afectada", "ID registro", "Valor anterior", "Valor nuevo"});
     private final DefaultTableModel modeloPrecios = modelo(new String[]{"Fecha", "Producto", "Precio anterior", "Precio nuevo", "Usuario"});
     private JTable tablaBitacora;
@@ -71,7 +73,7 @@ public class AuditoriaFrame extends JFrame {
         panel.setBackground(FONDO);
         JPanel filtros = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 10));
         filtros.setBackground(FONDO);
-        filtros.add(new JLabel("Desde (AAAA-MM-DD):")); filtros.add(desde);
+        filtros.add(new JLabel("Desde:")); filtros.add(desde);
         filtros.add(new JLabel("Hasta:")); filtros.add(hasta);
         filtros.add(new JLabel("Usuario:")); filtros.add(filtroUsuario);
         filtros.add(new JLabel("Acción:")); filtros.add(filtroAccion);
@@ -110,7 +112,7 @@ public class AuditoriaFrame extends JFrame {
             f1 = desde.getText().isBlank() ? null : LocalDate.parse(desde.getText().trim());
             f2 = hasta.getText().isBlank() ? null : LocalDate.parse(hasta.getText().trim());
             if (f1 != null && f2 != null && f2.isBefore(f1)) throw new DateTimeParseException("Rango invertido", hasta.getText(), 0);
-        } catch (DateTimeParseException ex) { JOptionPane.showMessageDialog(this, "Escribe las fechas con formato AAAA-MM-DD y verifica el rango.", "Fechas inválidas", JOptionPane.WARNING_MESSAGE); return; }
+        } catch (DateTimeParseException ex) { JOptionPane.showMessageDialog(this, "Elige las fechas en el calendario y verifica que el rango sea correcto.", "Fechas inválidas", JOptionPane.WARNING_MESSAGE); return; }
 
         limpiar(modeloBitacora);
         UsuarioFiltro u = (UsuarioFiltro) filtroUsuario.getSelectedItem();

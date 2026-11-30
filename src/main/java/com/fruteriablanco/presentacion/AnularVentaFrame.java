@@ -6,6 +6,8 @@ import com.fruteriablanco.servicio.VentaException;
 import com.fruteriablanco.servicio.VentaService;
 import com.fruteriablanco.util.Navegacion;
 
+import com.fruteriablanco.util.SelectorFecha;
+
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
@@ -26,8 +28,8 @@ public class AnularVentaFrame extends JFrame {
     private final VentaService servicio = new VentaService();
     private List<VentaResumen> ventasMostradas = new ArrayList<>();
 
-    private final JTextField txtDesde = new JTextField(9);
-    private final JTextField txtHasta = new JTextField(9);
+    private final JTextField txtDesde = new SelectorFecha(9);
+    private final JTextField txtHasta = new SelectorFecha(9);
     private final JTextField txtIdentificador = new JTextField(14);
     private final JTextField txtMotivo = new JTextField(34);
 
@@ -72,7 +74,7 @@ public class AnularVentaFrame extends JFrame {
         filtros.add(txtDesde);
         filtros.add(etiqueta("Hasta:"));
         filtros.add(txtHasta);
-        JLabel formato = new JLabel("(dd/mm/aaaa)");
+        JLabel formato = new JLabel("(clic para elegir)");
         formato.setForeground(GRIS);
         filtros.add(formato);
         filtros.add(etiqueta("Folio o # de venta:"));

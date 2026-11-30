@@ -3,6 +3,8 @@ package com.fruteriablanco.presentacion;
 import com.fruteriablanco.modelo.Producto;
 import com.fruteriablanco.servicio.ProductoService;
 
+import com.fruteriablanco.util.SelectorFecha;
+
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
@@ -32,7 +34,7 @@ class ProductoDialog extends JDialog {
     private final JTextField txtStockInicial = new JTextField("0", 12);
     private final JTextField txtProveedor = new JTextField(18);
     private final JTextField txtTeléfonoProveedor = new JTextField(18);
-    private final JTextField txtVencimiento = new JTextField(12);
+    private final JTextField txtVencimiento = new SelectorFecha(12, "yyyy-MM-dd");
     private final JButton btnGuardar = new JButton("Guardar producto");
 
     ProductoDialog(Window owner, Producto producto, ProductoService servicio,
@@ -100,7 +102,7 @@ class ProductoDialog extends JDialog {
             agregarCampo(campos, gc, fila++, "Existencia inicial", txtStockInicial, "Puede ser 0");
             agregarCampo(campos, gc, fila++, "Proveedor", txtProveedor, "Opcional");
             agregarCampo(campos, gc, fila++, "Teléfono del proveedor", txtTeléfonoProveedor, "Opcional");
-            agregarCampo(campos, gc, fila++, "Vencimiento (AAAA-MM-DD)", txtVencimiento, "Opcional");
+            agregarCampo(campos, gc, fila++, "Vencimiento", txtVencimiento, "Opcional");
         } else {
             JLabel nota = new JLabel("Para modificar existencias utiliza Registrar entrada o Registrar salida.");
             nota.setForeground(new Color(95, 105, 95));

@@ -1,0 +1,38 @@
+sequenceDiagram
+    autonumber
+    actor A as Administrador
+    participant RF as ReportesFrame
+    participant RR as ReporteRepository
+    participant DB as MySQL
+
+    Note over A,RF: Solo el Administrador ve Reportes de ventas e inventario (Ctrl+8)
+    A->>RF: Abre Reportes (genera de inmediato los ultimos 30 dias)
+    A->>RF: Elige las fechas en el calendario y pulsa Generar
+
+    alt Falta una de las dos fechas
+        RF-->>A: "Elige las dos fechas en el calendario"
+    else Fecha Desde posterior a Hasta
+        RF-->>A: "La fecha Desde no puede ser posterior a Hasta"
+    else Fechas validas
+        RF->>RR: ventasPorDia(desde, hasta)
+        RR->>DB: SELECT fecha, numero de ventas y total de ventas COMPLETADA agrupadas por dia
+        DB-->>RF: Ventas por dia
+
+        RF->>RR: productosMasVendidos(desde, hasta)
+        RR->>DB: SELECT producto, cantidad e importe de detalle_venta de ventas COMPLETADA (maximo 20)
+        DB-->>RF: Productos mas vendidos
+
+        RF->>RR: inventarioActual()
+        RR->>DB: SELECT nombre, stock y stock minimo de productos activos (stock bajo primero)
+        DB-->>RF: Inventario actual
+
+        alt Error de base de datos
+            RR-->>RF: SQLException
+            RF-->>A: "No se pudo generar el reporte"
+        else Consultas correctas
+            RF-->>A: Tablas de ventas por dia, productos mas vendidos e inventario actual
+            RF-->>A: Resumen: numero de ventas, total del periodo y productos con stock bajo
+        end
+    end
+
+    Note over RF,RR: Las ventas CANCELADA no cuentan en los reportes. La pantalla consulta directo al repositorio, sin una capa de servicio

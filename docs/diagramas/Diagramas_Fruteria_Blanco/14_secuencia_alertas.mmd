@@ -1,0 +1,50 @@
+sequenceDiagram
+    autonumber
+    actor U as Empleado o Administrador
+    participant VR as VentaRepository
+    participant AF as AlertasFrame
+    participant AS as AlertaService
+    participant AR as AlertaRepository
+    participant DB as MySQL
+
+    rect rgb(235, 245, 238)
+        Note over VR,DB: Generacion automatica (ALR-01): ocurre dentro de guardar() al confirmar una venta
+        VR->>DB: UPDATE productos SET stock (resta lo vendido)
+        VR->>DB: INSERT alertas BAJO_STOCK ACTIVA si stock es menor o igual al minimo
+        Note over VR,DB: No se crea otra si el producto ya tiene una alerta BAJO_STOCK ACTIVA
+    end
+
+    rect rgb(240, 240, 250)
+        Note over U,DB: Consultar las alertas
+        U->>AF: Abre Alertas de inventario
+        AF->>AS: listarVigentes()
+        AS->>AR: listarVigentes()
+        AR->>DB: SELECT alertas ACTIVA y ATENDIDA con producto y lote
+        DB-->>AF: Alertas ordenadas, las activas y mas criticas primero
+        AF->>AS: contarPendientes()
+        AS->>AR: contarPendientes()
+        AR->>DB: SELECT COUNT alertas ACTIVA
+        AF-->>U: Tabla de alertas y resumen de pendientes
+    end
+
+    rect rgb(250, 244, 235)
+        Note over U,DB: Marcar una alerta como atendida
+        U->>AF: Selecciona una alerta y pulsa Atender
+        alt No hay alerta seleccionada
+            AF-->>U: "Selecciona una alerta para marcarla como atendida"
+        else Hay alerta seleccionada
+            AF->>AS: marcarAtendida(idAlerta, idUsuario)
+            AS->>AS: Valida que idAlerta e idUsuario sean validos
+            AS->>AR: marcarAtendida(idAlerta, idUsuario)
+            AR->>DB: UPDATE alertas SET estado = ATENDIDA, atendida_por WHERE estado = ACTIVA
+            alt La alerta ya estaba atendida o ya no existe
+                AR-->>AF: SQLException "La alerta ya fue atendida o ya no existe"
+                AF-->>U: Muestra el mensaje
+            else Se actualizo
+                AF->>AS: listarVigentes()
+                AF-->>U: Alerta atendida y resumen actualizado
+            end
+        end
+    end
+
+    Note over AF,DB: POR_VENCER y VENCIDO ya se muestran si existen, pero ningun proceso los genera todavia (ALR-02 pendiente)

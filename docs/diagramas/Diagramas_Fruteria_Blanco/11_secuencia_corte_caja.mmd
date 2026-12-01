@@ -1,0 +1,37 @@
+sequenceDiagram
+    autonumber
+    actor A as Administrador
+    participant CF as CorteCajaFrame
+    participant CS as CorteCajaService
+    participant CR as CorteCajaRepository
+    participant DB as MySQL
+
+    A->>CF: Abre Corte de caja y elige corte diario o mensual
+    A->>CF: Escribe el dia (dd/mm/aaaa) o el mes (mm/aaaa) y consulta
+    alt Corte diario
+        CF->>CS: diario(texto)
+    else Corte mensual
+        CF->>CS: mensual(texto)
+    end
+
+    CS->>CS: Exige sesion con rol Administrador
+    alt No es Administrador
+        CS-->>CF: CorteCajaException "Solo el rol Administrador puede consultar el corte de caja"
+        CF-->>A: Muestra el mensaje
+    else Es Administrador
+        CS->>CS: Convierte el texto a fecha (formato estricto)
+        alt Fecha o mes con formato invalido
+            CS-->>CF: CorteCajaException "Escribe la fecha como dd/mm/aaaa" o "el mes como mm/aaaa"
+            CF-->>A: Muestra el mensaje
+        else Formato valido
+            CS->>CR: consultar(periodo, desde, hasta)
+            Note over CR,DB: Solo lectura. El periodo va desde el inicio del dia o mes hasta el inicio del siguiente
+            CR->>DB: SELECT COUNT y SUM(total) de ventas COMPLETADA
+            CR->>DB: SELECT COUNT y SUM(total) de ventas CANCELADA
+            CR->>DB: SELECT pagos por metodo de pago (solo ventas COMPLETADA)
+            DB-->>CR: Totales
+            CR-->>CS: CorteCaja (ventas, total, anuladas y desglose por metodo)
+            CS-->>CF: CorteCaja
+            CF-->>A: Muestra ventas completadas, anuladas y el total por Efectivo, Tarjeta y Transferencia
+        end
+    end

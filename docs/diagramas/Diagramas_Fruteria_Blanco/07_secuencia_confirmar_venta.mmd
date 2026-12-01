@@ -5,6 +5,7 @@ sequenceDiagram
     participant VS as VentaService
     participant PR as ProductoRepository
     participant VR as VentaRepository
+    participant CD as ComprobanteDialog
     participant DB as MySQL
 
     E->>VF: Escribe en el buscador
@@ -24,13 +25,16 @@ sequenceDiagram
         end
     end
 
-    E->>VF: Elige el metodo de pago y pulsa Confirmar venta
-    VF->>VS: confirmar(venta, metodoPago)
+    E->>VF: Elige el metodo de pago, escribe el efectivo recibido si es EFECTIVO y pulsa Confirmar venta
+    VF->>VS: confirmar(venta, metodoPago, efectivoRecibido)
 
-    alt Carrito vacio, venta ya registrada, sin metodo de pago o sin sesion
+    alt Carrito vacio, venta ya registrada, sin metodo de pago, efectivo que no cubre el total o sin sesion
         VS-->>VF: VentaException
         VF-->>E: Muestra el mensaje
     else Venta valida
+        opt Metodo EFECTIVO
+            VS->>VS: calcularCambio(total, efectivoRecibido)
+        end
         VS->>VS: Asigna usuario de SesionActual y genera el folio
         VS->>VR: guardar(venta, metodoPago)
         VR->>DB: BEGIN
@@ -44,6 +48,7 @@ sequenceDiagram
             else Hay existencia
                 VR->>DB: INSERT detalle_venta
                 VR->>DB: UPDATE productos SET stock (resta)
+                VR->>DB: INSERT alertas BAJO_STOCK (si el stock quedo en el minimo o menos y no hay una activa)
                 VR->>DB: UPDATE lotes (descuenta cantidad_actual)
                 VR->>DB: INSERT movimientos_inventario (SALIDA, id_venta)
             end
@@ -51,6 +56,8 @@ sequenceDiagram
         VR->>DB: INSERT pagos (metodo y monto = total)
         VR->>DB: COMMIT
         VR-->>VS: listo
-        VS-->>VF: listo
-        VF-->>E: Venta registrada con su folio
+        VS-->>VF: Cambio a entregar (solo EFECTIVO)
+        VF-->>E: Muestra el cambio
+        VF->>CD: emitir(idVenta, efectivoRecibido, cambio)
+        CD-->>E: Vista previa del comprobante en PDF
     end

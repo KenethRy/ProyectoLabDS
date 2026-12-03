@@ -24,13 +24,35 @@ flowchart LR
             CU12(["Buscar usuario"])
         end
 
-        subgraph VEN["Ventas y pagos - VEN-01 / INV-03 / PAG-01"]
+        subgraph VEN["Ventas y pagos - VEN-01 / INV-03 / PAG-01 / VEN-03 / TIC-01 / ANU-01"]
             CU13(["Buscar producto a vender"])
             CU14(["Agregar producto al carrito"])
             CU15(["Quitar producto del carrito"])
             CU16(["Seleccionar metodo de pago"])
             CU17(["Confirmar venta"])
             CU18(["Descontar inventario automaticamente"])
+            CU19(["Calcular cambio en efectivo"])
+            CU20(["Emitir comprobante en PDF"])
+            CU21(["Anular venta"])
+        end
+
+        subgraph CON["Consultas y alertas - BUS-02 / ALR-01"]
+            CU22(["Consultar ventas"])
+            CU23(["Ver alertas de inventario"])
+            CU24(["Marcar alerta como atendida"])
+            CU25(["Generar alerta de bajo stock"])
+        end
+
+        subgraph REP["Reportes, caja y auditoria - REP-01 / REP-02 / CAJ-01"]
+            CU26(["Ver reportes de ventas e inventario"])
+            CU27(["Corte de caja diario y mensual"])
+            CU28(["Consultar bitacora de auditoria"])
+            CU29(["Consultar historial de precios"])
+        end
+
+        subgraph BD["Respaldo - BD-01"]
+            CU30(["Respaldar la base de datos"])
+            CU31(["Restaurar la base de datos"])
         end
     end
 
@@ -49,13 +71,30 @@ flowchart LR
     admin --- CU14
     admin --- CU15
     admin --- CU17
+    admin --- CU21
+    admin --- CU22
+    admin --- CU23
+    admin --- CU24
+    admin --- CU26
+    admin --- CU27
+    admin --- CU28
+    admin --- CU29
+    admin --- CU30
+    admin --- CU31
 
     emp --- CU1
     emp --- CU2
     emp --- CU14
     emp --- CU15
     emp --- CU17
+    emp --- CU22
+    emp --- CU23
+    emp --- CU24
 
     CU14 -. "include" .-> CU13
     CU17 -. "include" .-> CU16
     CU17 -. "include" .-> CU18
+    CU17 -. "include" .-> CU20
+    CU17 -. "include" .-> CU25
+    CU19 -. "extend (solo efectivo)" .-> CU17
+    CU21 -. "include" .-> CU22

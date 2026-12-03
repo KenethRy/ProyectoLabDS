@@ -1,0 +1,72 @@
+sequenceDiagram
+    autonumber
+    actor A as Administrador
+    participant RF as RespaldoFrame
+    participant RS as RespaldoService
+    participant SO as mysqldump / mysql
+    participant RR as RespaldoRepository
+    participant DB as MySQL
+
+    Note over A,RF: Solo el Administrador puede abrir Respaldo y restauracion
+
+    rect rgb(235, 245, 238)
+        Note over A,DB: Respaldar la base de datos
+        A->>RF: Pulsa Respaldar y elige donde guardar el archivo .sql
+        opt El archivo ya existe
+            RF-->>A: Pregunta si lo reemplaza
+        end
+        RF->>RS: respaldar(destino)
+        RS->>RS: Exige rol Administrador y un destino
+        RS->>SO: mysqldump (single-transaction, routines, triggers, events) hacia un archivo temporal
+        SO->>DB: Lee todas las tablas
+        alt El respaldo falla o queda vacio
+            RS->>RR: registrar(idUsuario, RESPALDO, ruta, false)
+            RR->>DB: INSERT respaldos (exitoso = false)
+            RS-->>RF: RespaldoException
+            RF-->>A: Muestra el error
+        else Respaldo correcto
+            RS->>RS: Mueve el temporal al destino elegido
+            RS->>RR: registrar(idUsuario, RESPALDO, ruta, true)
+            RR->>DB: INSERT respaldos (exitoso = true)
+            RS-->>RF: Ruta del respaldo
+            RF-->>A: Respaldo guardado
+        end
+    end
+
+    rect rgb(240, 240, 250)
+        Note over A,DB: Restaurar la base de datos
+        A->>RF: Pulsa Restaurar y elige un archivo .sql
+        RF-->>A: Pide confirmacion
+        A->>RF: Confirma
+        RF->>RS: restaurar(archivo)
+        RS->>RS: Exige rol Administrador
+        RS->>RS: validarArchivo(): existe, extension .sql, no vacio y es un respaldo de esta base
+        alt Archivo invalido
+            RS->>RR: registrar(idUsuario, RESTAURACION, ruta, false)
+            RR->>DB: INSERT respaldos (exitoso = false)
+            RS-->>RF: RespaldoException "Archivo invalido"
+            RF-->>A: Muestra el error sin tocar la base
+        else Archivo valido
+            RS->>SO: mysqldump hacia una copia de seguridad temporal
+            RS->>SO: mysql con el archivo elegido
+            SO->>DB: Ejecuta el respaldo
+            alt La restauracion falla
+                RS->>SO: mysql con la copia de seguridad previa
+                RS->>RR: registrar(idUsuario, RESTAURACION, ruta, false)
+                RS-->>RF: RespaldoException (la base vuelve a su estado anterior)
+                RF-->>A: Muestra el error
+            else Restauracion correcta
+                RS->>RR: registrar(idUsuario, RESTAURACION, ruta, true)
+                RR->>DB: INSERT respaldos (exitoso = true)
+                RS-->>RF: listo
+                RF-->>A: Base restaurada
+            end
+        end
+        RS->>RS: Borra la copia temporal
+    end
+
+    A->>RF: Ve el historial
+    RF->>RS: historial()
+    RS->>RR: listarRecientes()
+    RR->>DB: SELECT respaldos (los 50 mas recientes)
+    DB-->>RF: Historial con usuario, tipo, ruta, resultado y fecha

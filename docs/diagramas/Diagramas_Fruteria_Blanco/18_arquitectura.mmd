@@ -1,0 +1,35 @@
+flowchart LR
+    usuario(["Administrador o Empleado"])
+
+    subgraph EQUIPO["Computadora del usuario"]
+        subgraph APP["Aplicacion de escritorio - Java 21 y Swing"]
+            pres["Presentacion<br/>pantallas Swing, menu por rol y tema visual"]
+            serv["Servicio<br/>validaciones y reglas de negocio"]
+            repo["Repositorio<br/>consultas SQL y transacciones"]
+            util["Util<br/>Conexion, SesionActual, Navegacion"]
+            modelo["Modelo<br/>Usuario, Producto, Venta y mas"]
+        end
+
+        config[/"db.properties<br/>url, usuario y contrasena de MySQL"/]
+        mysqldump["mysqldump y mysql<br/>respaldo y restauracion"]
+        pdfbox["Apache PDFBox<br/>comprobante en PDF"]
+        impresora["Impresora<br/>ticket de 80 mm"]
+        db[("MySQL 8<br/>base fruteria_blanco")]
+    end
+
+    internet(("Internet<br/>solo para el indicador"))
+
+    usuario --> pres
+    pres --> serv
+    serv --> repo
+    pres -. "consulta directa en Reportes y Auditoria" .-> repo
+    pres --> modelo
+    serv --> modelo
+    repo --> util
+    util -- "lee" --> config
+    util -- "JDBC mysql-connector-j" --> db
+    serv -- "RespaldoService" --> mysqldump
+    mysqldump --> db
+    pres -- "ComprobanteDialog" --> pdfbox
+    pdfbox --> impresora
+    pres -- "IndicadorConexion revisa cada 5 s" --> internet

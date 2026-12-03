@@ -1,0 +1,169 @@
+erDiagram
+    roles ||--o{ usuarios : "tiene"
+    usuarios ||--o{ ventas : "registra"
+    usuarios ||--o{ movimientos_inventario : "realiza"
+    usuarios ||--o{ bitacora_auditoria : "genera"
+    usuarios |o--o{ historial_acceso : "intenta entrar"
+    usuarios ||--o{ historial_precios : "cambia precios"
+    usuarios ||--o{ respaldos : "ejecuta"
+    usuarios |o--o{ alertas : "atiende"
+
+    productos ||--o{ lotes : "se recibe en"
+    proveedores |o--o{ lotes : "surte"
+    productos ||--o{ detalle_venta : "se vende en"
+    productos ||--o{ movimientos_inventario : "se mueve en"
+    productos ||--o{ alertas : "genera"
+    productos ||--o{ historial_precios : "cambia de precio"
+    lotes |o--o{ alertas : "origina"
+    lotes |o--o{ movimientos_inventario : "afecta"
+
+    motivos_movimiento ||--o{ movimientos_inventario : "explica"
+    ventas ||--|{ detalle_venta : "contiene"
+    ventas ||--o{ pagos : "se paga con"
+    metodos_pago ||--o{ pagos : "clasifica"
+    ventas ||--o| tickets : "emite"
+    ventas |o--o{ movimientos_inventario : "descuenta"
+
+    roles {
+        INT id_rol PK
+        VARCHAR nombre UK
+        VARCHAR descripcion
+    }
+    usuarios {
+        INT id_usuario PK
+        VARCHAR nombre
+        VARCHAR correo UK
+        VARCHAR contrasena_hash
+        INT id_rol FK
+        BOOLEAN activo
+        DATETIME fecha_creacion
+        INT creado_por FK
+        INT actualizado_por FK
+        INT dado_de_baja_por FK
+    }
+    productos {
+        INT id_producto PK
+        VARCHAR codigo UK
+        VARCHAR nombre
+        VARCHAR categoria
+        DECIMAL precio
+        DECIMAL stock
+        DECIMAL stock_minimo
+        ENUM unidad_medida
+        INT dias_aviso_vencimiento
+        BOOLEAN activo
+    }
+    proveedores {
+        INT id_proveedor PK
+        VARCHAR nombre
+        VARCHAR telefono
+        BOOLEAN activo
+    }
+    lotes {
+        INT id_lote PK
+        INT id_producto FK
+        INT id_proveedor FK
+        DATE fecha_entrada
+        DATE fecha_vencimiento
+        DECIMAL cantidad_inicial
+        DECIMAL cantidad_actual
+    }
+    motivos_movimiento {
+        INT id_motivo PK
+        VARCHAR nombre UK
+        ENUM tipo_movimiento
+        BOOLEAN activo
+    }
+    ventas {
+        INT id_venta PK
+        VARCHAR folio UK
+        INT id_usuario FK
+        DECIMAL subtotal
+        DECIMAL total
+        ENUM estado "EN_PROCESO, COMPLETADA o CANCELADA"
+        DATETIME fecha_venta
+    }
+    detalle_venta {
+        INT id_detalle PK
+        INT id_venta FK
+        INT id_producto FK
+        DECIMAL cantidad
+        DECIMAL precio_unitario
+        DECIMAL subtotal
+    }
+    metodos_pago {
+        INT id_metodo_pago PK
+        VARCHAR nombre UK
+        BOOLEAN activo
+    }
+    pagos {
+        INT id_pago PK
+        INT id_venta FK
+        INT id_metodo_pago FK
+        DECIMAL monto
+        DATETIME fecha_pago
+    }
+    tickets {
+        INT id_ticket PK
+        INT id_venta FK
+        VARCHAR folio UK
+        VARCHAR ruta_archivo
+        BOOLEAN impreso
+        DATETIME fecha_emision
+    }
+    movimientos_inventario {
+        INT id_movimiento PK
+        INT id_producto FK
+        INT id_usuario FK
+        INT id_motivo FK
+        INT id_lote FK
+        INT id_venta FK
+        ENUM tipo_movimiento "ENTRADA o SALIDA"
+        DECIMAL cantidad
+        DECIMAL stock_anterior
+        DECIMAL stock_nuevo
+        VARCHAR referencia
+        DATETIME fecha_movimiento
+    }
+    alertas {
+        INT id_alerta PK
+        INT id_producto FK
+        INT id_lote FK
+        ENUM tipo_alerta "BAJO_STOCK, POR_VENCER o VENCIDO"
+        ENUM estado "ACTIVA, ATENDIDA o RESUELTA"
+        INT atendida_por FK
+        DATETIME fecha_generada
+    }
+    historial_precios {
+        INT id_historial PK
+        INT id_producto FK
+        INT id_usuario FK
+        DECIMAL precio_anterior
+        DECIMAL precio_nuevo
+        DATETIME fecha_cambio
+    }
+    bitacora_auditoria {
+        INT id_bitacora PK
+        INT id_usuario FK
+        ENUM accion
+        VARCHAR tabla_afectada
+        INT id_registro
+        JSON valor_anterior
+        JSON valor_nuevo
+        DATETIME fecha_accion
+    }
+    historial_acceso {
+        INT id_acceso PK
+        INT id_usuario FK
+        VARCHAR correo_intentado
+        BOOLEAN exitoso
+        DATETIME fecha_intento
+    }
+    respaldos {
+        INT id_respaldo PK
+        INT id_usuario FK
+        ENUM tipo "RESPALDO o RESTAURACION"
+        VARCHAR ruta_archivo
+        BOOLEAN exitoso
+        DATETIME fecha_operacion
+    }

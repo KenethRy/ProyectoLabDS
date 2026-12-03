@@ -1,0 +1,42 @@
+sequenceDiagram
+    autonumber
+    actor U as Empleado o Administrador
+    participant CF as ConsultaVentasFrame
+    participant VS as VentaService
+    participant VR as VentaRepository
+    participant DB as MySQL
+
+    U->>CF: Abre Consultar ventas
+    CF->>VS: consultar("", "", "", "")
+    VS->>VR: buscar(null, null, "", "")
+    VR->>DB: SELECT ventas con su vendedor (las 200 mas recientes)
+    DB-->>CF: Ventas mas recientes
+
+    U->>CF: Escribe filtros opcionales y pulsa Buscar
+    Note over U,CF: Desde y hasta (dd/mm/aaaa), folio o numero de venta, producto (nombre o codigo)
+    CF->>VS: consultar(desde, hasta, identificador, producto)
+
+    alt Fecha con formato invalido
+        VS-->>CF: VentaException "La fecha no es valida. Usa el formato dd/mm/aaaa"
+        CF-->>U: Muestra el mensaje
+    else Fecha desde posterior a hasta
+        VS-->>CF: VentaException "La fecha desde no puede ser posterior a la fecha hasta"
+        CF-->>U: Muestra el mensaje
+    else Filtros validos
+        VS->>VR: buscar(desde, hasta, identificador, producto)
+        VR->>DB: SELECT ventas WHERE fecha, folio o id, y producto (EXISTS en detalle_venta)
+        DB-->>VR: Ventas encontradas
+        VR-->>VS: Lista de VentaResumen
+        VS-->>CF: Lista de VentaResumen
+        alt No hay resultados
+            CF-->>U: "No se encontraron ventas con esos datos"
+        else Hay resultados
+            CF-->>U: Tabla con folio, fecha, vendedor, total y estado
+            U->>CF: Selecciona una venta
+            CF->>VS: detalleDe(idVenta)
+            VS->>VR: detalleDe(idVenta)
+            VR->>DB: SELECT detalle_venta y producto
+            DB-->>CF: Productos de la venta
+            CF-->>U: Muestra producto, cantidad, precio y subtotal
+        end
+    end

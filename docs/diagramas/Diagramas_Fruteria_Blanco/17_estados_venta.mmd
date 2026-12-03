@@ -1,0 +1,26 @@
+stateDiagram-v2
+    direction LR
+
+    [*] --> COMPLETADA : Confirmar venta (VEN-01)
+    COMPLETADA --> CANCELADA : Anular venta (ANU-01) solo Administrador, con motivo
+    CANCELADA --> [*]
+
+    note right of COMPLETADA
+        Descuenta el stock y registra el pago
+        Cuenta en reportes y en el corte de caja
+        Se puede consultar y emitir su comprobante
+    end note
+
+    note right of CANCELADA
+        La venta no se borra y conserva su historial
+        El stock regresa con un movimiento de ENTRADA
+        Queda en la bitacora con usuario, fecha y motivo
+        No se puede anular otra vez
+        El corte de caja la muestra aparte
+    end note
+
+    note left of COMPLETADA
+        EN_PROCESO existe en la base de datos
+        pero la aplicacion no lo usa
+        El carrito vive en memoria hasta confirmar
+    end note

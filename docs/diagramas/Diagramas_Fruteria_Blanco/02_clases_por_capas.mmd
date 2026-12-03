@@ -28,6 +28,31 @@ classDiagram
             +quitar()
             +confirmar()
         }
+        class AnularVentaFrame {
+            +buscar()
+            +anular()
+        }
+        class ConsultaVentasFrame {
+            +buscar()
+            +mostrarDetalle()
+        }
+        class ComprobanteDialog {
+            +emitir(padre, idVenta, recibido, cambio)$
+            +imprimir()
+            +guardar()
+        }
+        class CorteCajaFrame
+        class AlertasFrame {
+            +cargar()
+            +atender()
+        }
+        class ReportesFrame
+        class AuditoriaFrame
+        class RespaldoFrame {
+            +respaldar()
+            +restaurar()
+        }
+        class IndicadorConexion
     }
 
     namespace Servicio {
@@ -53,7 +78,25 @@ classDiagram
             +buscarProductos(filtro)
             +agregarProducto(venta, producto, cantidad)
             +quitarProducto(venta, idProducto)
-            +confirmar(venta, metodoPago)
+            +confirmar(venta, metodoPago, efectivoRecibido) BigDecimal
+            +calcularCambio(total, texto) BigDecimal
+            +consultar(desde, hasta, folio, producto)
+            +detalleDe(idVenta)
+            +anular(idVenta, motivo)
+        }
+        class CorteCajaService {
+            +diario(texto) CorteCaja
+            +mensual(texto) CorteCaja
+        }
+        class AlertaService {
+            +listarVigentes()
+            +contarPendientes()
+            +marcarAtendida(idAlerta, idUsuario)
+        }
+        class RespaldoService {
+            +respaldar(destino) Path
+            +restaurar(archivo)
+            +historial()
         }
     }
 
@@ -61,9 +104,13 @@ classDiagram
         class UsuarioRepository {
             +buscarPorCorreo(correo)
             +registrarAcceso(id, correo, exitoso)
+            +listar(filtro)
+            +listarRoles()
+            +existeCorreo(correo, idExcluir)
             +insertar(usuario, idAdmin)
             +actualizar(usuario, idAdmin)
             +desactivar(id, idAdmin)
+            +activar(id, idAdmin)
         }
         class ProductoRepository {
             +listar(filtro)
@@ -73,6 +120,31 @@ classDiagram
         }
         class VentaRepository {
             +guardar(venta, metodoPago)
+            +buscar(desde, hasta, folio, producto)
+            +detalleDe(idVenta)
+            +anular(idVenta, motivo, idAdmin)
+        }
+        class CorteCajaRepository {
+            +consultar(periodo, desde, hasta) CorteCaja
+        }
+        class AlertaRepository {
+            +listarVigentes()
+            +contarPendientes()
+            +marcarAtendida(idAlerta, idUsuario)
+        }
+        class ComprobanteRepository {
+            +cargar(con, idVenta) Comprobante
+            +registrarTicket(con, idVenta, folio, ruta)
+            +marcarImpreso(con, idVenta)
+        }
+        class ReporteRepository {
+            +ventasPorDia(desde, hasta)
+            +productosMasVendidos(desde, hasta)
+            +inventarioActual()
+        }
+        class RespaldoRepository {
+            +registrar(idUsuario, tipo, ruta, exitoso)
+            +listarRecientes()
         }
     }
 
@@ -117,6 +189,36 @@ classDiagram
             TARJETA
             TRANSFERENCIA
         }
+        class VentaResumen {
+            -idVenta
+            -folio
+            -fecha
+            -vendedor
+            -total
+            -estado
+        }
+        class Comprobante {
+            <<record>>
+        }
+        class CorteCaja {
+            <<record>>
+            periodo
+            ventas
+            total
+        }
+        class Alerta {
+            -idAlerta
+            -tipo
+            -estado
+            -stock
+            -stockMinimo
+        }
+        class Respaldo {
+            -tipo
+            -rutaArchivo
+            -exitoso
+            -fecha
+        }
     }
 
     namespace Util {
@@ -128,6 +230,17 @@ classDiagram
             +cerrar()
             +getUsuario() Usuario
         }
+        class Navegacion {
+            +abrir(menu, destino)$
+            +botonVolver(frame)$
+        }
+        class TemaVisual {
+            +aplicar()$
+        }
+        class ComprobantePDF {
+            +generar(comprobante, carpeta) Path
+            +imprimir(pdf) boolean
+        }
     }
 
     LoginFrame --> AuthService
@@ -136,6 +249,15 @@ classDiagram
     MenuPrincipalFrame --> ProductoFrame
     MenuPrincipalFrame --> UsuarioFrame
     MenuPrincipalFrame --> VentaFrame
+    MenuPrincipalFrame --> AnularVentaFrame
+    MenuPrincipalFrame --> ConsultaVentasFrame
+    MenuPrincipalFrame --> CorteCajaFrame
+    MenuPrincipalFrame --> AlertasFrame
+    MenuPrincipalFrame --> ReportesFrame
+    MenuPrincipalFrame --> AuditoriaFrame
+    MenuPrincipalFrame --> RespaldoFrame
+    MenuPrincipalFrame --> IndicadorConexion
+    MenuPrincipalFrame --> Navegacion
     ProductoFrame --> ProductoDialog
     ProductoFrame --> MovimientoDialog
     ProductoFrame --> ProductoService
@@ -145,6 +267,15 @@ classDiagram
     UsuarioFrame --> UsuarioService
     UsuarioDialog --> UsuarioService
     VentaFrame --> VentaService
+    VentaFrame --> ComprobanteDialog
+    AnularVentaFrame --> VentaService
+    ConsultaVentasFrame --> VentaService
+    CorteCajaFrame --> CorteCajaService
+    AlertasFrame --> AlertaService
+    RespaldoFrame --> RespaldoService
+    ReportesFrame --> ReporteRepository
+    ComprobanteDialog --> ComprobanteRepository
+    ComprobanteDialog --> ComprobantePDF
 
     AuthService --> UsuarioRepository
     UsuarioService --> UsuarioRepository
@@ -152,12 +283,28 @@ classDiagram
     VentaService --> ProductoRepository
     VentaService --> VentaRepository
     VentaService --> SesionActual
+    CorteCajaService --> CorteCajaRepository
+    CorteCajaService --> SesionActual
+    AlertaService --> AlertaRepository
+    RespaldoService --> RespaldoRepository
+    RespaldoService --> SesionActual
 
     UsuarioRepository --> Conexion
     ProductoRepository --> Conexion
     VentaRepository --> Conexion
+    CorteCajaRepository --> Conexion
+    AlertaRepository --> Conexion
+    ComprobanteRepository --> Conexion
+    ReporteRepository --> Conexion
+    RespaldoRepository --> Conexion
+    AuditoriaFrame --> Conexion
 
     Usuario "*" --> "1" Rol
     Venta "1" *-- "1..*" DetalleVenta
     Venta ..> MetodoPago
+    VentaRepository ..> VentaResumen
+    ComprobanteRepository ..> Comprobante
+    CorteCajaRepository ..> CorteCaja
+    AlertaRepository ..> Alerta
+    RespaldoRepository ..> Respaldo
     SesionActual --> Usuario

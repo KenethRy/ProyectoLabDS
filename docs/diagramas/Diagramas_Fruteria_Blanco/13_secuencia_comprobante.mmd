@@ -1,0 +1,42 @@
+sequenceDiagram
+    autonumber
+    actor E as Empleado o Administrador
+    participant VF as VentaFrame
+    participant CD as ComprobanteDialog
+    participant CR as ComprobanteRepository
+    participant PDF as ComprobantePDF
+    participant DB as MySQL
+
+    Note over VF,CD: Se dispara al terminar de confirmar una venta (TIC-01 y VEN-03)
+    VF->>CD: emitir(idVenta, efectivoRecibido, cambio)
+    CD->>CR: cargar(con, idVenta)
+    CR->>DB: SELECT venta y usuario, renglones y pagos
+    DB-->>CR: Datos del comprobante
+    CR-->>CD: Comprobante (folio, fecha, cajero, productos, total, pago)
+    CD->>PDF: generar(comprobante, carpeta)
+    PDF->>PDF: Arma el ticket de 80 mm con PDFBox y guarda el archivo PDF
+
+    alt Error al generar o leer el comprobante
+        CD-->>E: Muestra el error (la venta ya quedo registrada)
+    else PDF generado
+        PDF-->>CD: Ruta del PDF
+        CD->>CR: registrarTicket(con, idVenta, folio, ruta)
+        CR->>DB: INSERT tickets (ON DUPLICATE KEY UPDATE ruta_archivo)
+        CD-->>E: Vista previa del comprobante
+
+        alt El usuario pulsa Imprimir
+            E->>CD: Imprimir
+            CD->>PDF: imprimir(pdf)
+            PDF-->>CD: true si se mando a la impresora
+            opt Se imprimio
+                CD->>CR: marcarImpreso(con, idVenta)
+                CR->>DB: UPDATE tickets SET impreso = TRUE
+            end
+        else El usuario pulsa Guardar en la computadora
+            E->>CD: Guardar
+            CD-->>E: Copia el PDF a la ubicacion elegida
+        else El usuario pulsa Cerrar
+            E->>CD: Cerrar
+            CD-->>E: Cierra la vista previa
+        end
+    end

@@ -11,8 +11,8 @@ flowchart TD
     agregar["Agregar al carrito<br/>suma si el producto ya estaba"]
     mas{"Agregar otro producto?"}
 
-    pago["Elegir metodo de pago<br/>y pulsar Confirmar venta"]
-    val3{"Hay productos en el carrito,<br/>metodo de pago elegido<br/>y venta no registrada antes?"}
+    pago["Elegir metodo de pago<br/>si es EFECTIVO, escribir el efectivo recibido<br/>y pulsar Confirmar venta"]
+    val3{"Hay productos en el carrito,<br/>metodo de pago elegido,<br/>venta no registrada antes<br/>y, en efectivo, el monto cubre el total?"}
     err3["Mostrar el mensaje que corresponde"]
 
     tx["Asignar folio y usuario de la sesion<br/>iniciar transaccion"]
@@ -20,9 +20,11 @@ flowchart TD
     reng["Por cada renglon: bloquear el stock"]
     val4{"Hay stock suficiente?"}
     rollback["ROLLBACK<br/>no se guarda nada"]
-    desc["Insertar detalle, descontar stock y lotes<br/>registrar movimiento de SALIDA"]
+    desc["Insertar detalle y descontar stock<br/>generar alerta de bajo stock si aplica<br/>descontar lotes y registrar movimiento de SALIDA"]
     pagoins["Insertar el pago con el metodo elegido"]
     commit["COMMIT"]
+    cambio["Mostrar el cambio a entregar<br/>solo si fue en efectivo"]
+    comp["Mostrar el comprobante en PDF<br/>imprimir, guardar o cerrar"]
     fin(["Fin: venta registrada con su folio"])
 
     inicio --> buscar --> elegir --> val1
@@ -37,4 +39,4 @@ flowchart TD
     val4 -- No --> rollback --> pago
     val4 -- Si --> desc
     desc -- "Quedan renglones" --> reng
-    desc -- "Ultimo renglon" --> pagoins --> commit --> fin
+    desc -- "Ultimo renglon" --> pagoins --> commit --> cambio --> comp --> fin

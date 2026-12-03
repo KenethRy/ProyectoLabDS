@@ -1,0 +1,71 @@
+sequenceDiagram
+    autonumber
+    actor A as Administrador
+    participant AF as AnularVentaFrame
+    participant VS as VentaService
+    participant VR as VentaRepository
+    participant DB as MySQL
+
+    Note over A,AF: La opcion Anular venta (Ctrl+9) solo aparece en el menu del Administrador
+    A->>AF: Abre Anular venta
+    AF->>VS: consultar(desde, hasta, folio, null)
+    VS->>VR: buscar(desde, hasta, folio, null)
+    VR->>DB: SELECT ventas (las 200 mas recientes)
+    DB-->>AF: Ventas con su estado
+    A->>AF: Selecciona una venta
+    AF->>VS: detalleDe(idVenta)
+    VS->>VR: detalleDe(idVenta)
+    VR->>DB: SELECT detalle_venta
+    DB-->>AF: Productos que regresaran al inventario
+
+    A->>AF: Escribe el motivo y pulsa Anular venta
+    alt No hay venta seleccionada
+        AF-->>A: "Selecciona la venta que quieres anular"
+    else La venta ya esta CANCELADA
+        AF-->>A: "La venta ya fue anulada"
+    else Motivo vacio
+        AF-->>A: "Ingresa el motivo de la anulacion"
+    else Datos completos
+        AF-->>A: Pide confirmacion (folio, total y motivo)
+        alt El Administrador cancela
+            A->>AF: No
+            AF-->>A: No cambia nada
+        else El Administrador confirma
+            A->>AF: Si
+            AF->>VS: anular(idVenta, motivo)
+            VS->>VS: Valida sesion, rol Administrador y motivo (maximo 200 caracteres)
+            alt No es Administrador o el motivo no es valido
+                VS-->>AF: VentaException con el mensaje
+                AF-->>A: Muestra el mensaje
+            else Validaciones correctas
+                VS->>VR: anular(idVenta, motivo, idAdmin)
+                VR->>DB: BEGIN
+                VR->>DB: SELECT folio, estado FROM ventas FOR UPDATE
+                alt La venta no existe
+                    VR->>DB: ROLLBACK
+                    VR-->>AF: "La venta no existe"
+                else La venta ya esta CANCELADA
+                    VR->>DB: ROLLBACK
+                    VR-->>AF: "La venta ya fue anulada"
+                else La venta no esta COMPLETADA
+                    VR->>DB: ROLLBACK
+                    VR-->>AF: "Solo se pueden anular ventas completadas"
+                else La venta esta COMPLETADA
+                    VR->>DB: SELECT motivo Devolucion de cliente (ENTRADA)
+                    VR->>DB: SELECT id_producto, SUM(cantidad) FROM detalle_venta
+                    loop Por cada producto vendido
+                        VR->>DB: SELECT stock FROM productos FOR UPDATE
+                        VR->>DB: INSERT lotes (lote nuevo sin vencimiento)
+                        VR->>DB: UPDATE productos SET stock = stock + cantidad
+                        VR->>DB: INSERT movimientos_inventario (ENTRADA, id_venta, folio)
+                    end
+                    VR->>DB: UPDATE ventas SET estado = CANCELADA
+                    VR->>DB: INSERT bitacora_auditoria (MODIFICAR, ventas, estado, folio y motivo)
+                    VR->>DB: COMMIT
+                    VR-->>VS: listo
+                    VS-->>AF: listo
+                    AF-->>A: "Venta anulada. El stock fue regresado al inventario"
+                end
+            end
+        end
+    end
